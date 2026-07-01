@@ -128,6 +128,34 @@ def read_dataframe(path: str | Path) -> pd.DataFrame:
     )
 
 
+def save_pickle(obj: Any, path: str | Path) -> Path:
+    """Persist a fitted object (e.g. an sklearn pipeline) via joblib; return the resolved path.
+
+    Used for the preprocessing bundle so training and inference apply identical transforms
+    (ARCHITECTURE.md §3, MODEL_SPEC.md §7).
+    """
+    import joblib
+
+    resolved = resolve_path(path)
+    resolved.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(obj, resolved)
+    return resolved
+
+
+def load_pickle(path: str | Path) -> Any:
+    """Load a joblib-persisted object.
+
+    Raises:
+        FileNotFoundError: If the file does not exist.
+    """
+    import joblib
+
+    resolved = resolve_path(path)
+    if not resolved.exists():
+        raise FileNotFoundError(f"No such artifact file: {resolved}")
+    return joblib.load(resolved)
+
+
 def save_json(obj: Any, path: str | Path, *, indent: int = 2) -> Path:
     """Serialize ``obj`` to JSON at ``path`` (parents created); return the resolved path."""
     resolved = resolve_path(path)

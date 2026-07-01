@@ -19,6 +19,7 @@ dependencies = [
   "pandas>=2.1",            # canonical tabular data contract (DATA_SPEC.md §1)
   "pyarrow>=14.0",          # Parquet I/O for data/raw canonical table (DATA_SPEC.md §9)
   "scikit-learn>=1.3",      # preprocessing (ColumnTransformer) + classical baselines (MODEL_SPEC.md §1)
+  "joblib>=1.3",            # persist the fitted preprocessing bundle (ARCHITECTURE.md §3, MODEL_SPEC.md §7)
   "xgboost>=2.0",           # gradient-boosted-tree baseline; the bar the MLP must clear (MODEL_SPEC.md §1)
   "torch>=2.1",             # PyTorch MLP (MODEL_SPEC.md §2)
   "pytorch-lightning>=2.1", # training loop / checkpoint / early-stopping structure (MODEL_SPEC.md §3)
