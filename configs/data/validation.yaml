@@ -1,0 +1,11 @@
+# Validation policy (DATA_SPEC.md §2). Bounds/domains themselves live in schema.yaml; this
+# node only controls how violations are handled.
+
+# Out-of-range numeric handling (§2 check 3): "error" fails loudly; "clip" clamps the value
+# to its [min, max] and logs a warning. The synthetic path uses "clip" because the generator
+# deliberately injects a few out-of-range outliers to exercise this code (DATA_SPEC.md §6);
+# switch to "error" for strict validation of a supposedly-clean real dataset.
+on_out_of_bounds: clip
+
+# Fail if any checked column's missing fraction exceeds this (§2 check 6).
+max_missing_fraction: 0.20

@@ -1,0 +1,17 @@
+# Train/validation/test splitting configuration (DATA_SPEC.md §5).
+# Grouped by formulation_id (replicates never straddle the wall), stratified on a binned
+# primary target, seeded, and persisted. The test split is isolated and read-only outside
+# evaluate.py (Golden Rule 1).
+
+# Fractions must sum to 1.0. Default 70/15/15 (DATA_SPEC.md §5).
+train_frac: 0.70
+val_frac: 0.15
+test_frac: 0.15
+
+group_key: formulation_id        # all replicate rows of a formulation share a split
+stratify: true                   # stratify by binned primary target for skewed distributions
+stratify_bins: 10                # quantile bins for the stratification label
+seed: ${seed}                    # inherits the global seed
+
+# Where persisted split indices are written (anchored at repo root by utils.io).
+output_dir: ${paths.interim_dir}/splits

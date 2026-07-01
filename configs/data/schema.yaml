@@ -4,8 +4,9 @@
 #
 # Bounds are [min, max] in the units documented in DATA_SPEC.md §1.1–§1.2.
 
-# Grouping/metadata keys (not model features).
-keys:
+# Grouping/metadata key columns (not model features).
+# Named `key_columns` (not `keys`) to avoid colliding with the mapping `.keys()` accessor.
+key_columns:
   sample_id: sample_id
   formulation_id: formulation_id
   data_source: data_source

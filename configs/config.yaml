@@ -2,13 +2,16 @@
 # Every entry point is a Hydra app; a run is fully described by its composed config
 # (ARCHITECTURE.md §4, ENGINEERING_STANDARDS.md §3).
 #
-# Phase 0 consumes only `data` (the synthetic generator) and `seed`. The other groups are
-# skeleton placeholders that later phases fill in — they compose cleanly now so the config
-# tree is stable.
+# Phase 0 consumes `data` (the synthetic generator) and `seed`. Phase 1 adds `features`,
+# `split`, and the `schema` contract. The `model`/`trainer`/`eval` groups remain skeleton
+# placeholders that later phases fill in — they compose cleanly now so the config tree is stable.
 
 defaults:
   - data: synthetic
+  - data/schema@schema      # canonical data contract (bounds/domains); exposed at top level as `schema`
+  - data/validation@validation  # validation policy (bounds handling, missingness threshold)
   - features: default
+  - split: default
   - model: mlp
   - trainer: default
   - eval: default
@@ -25,6 +28,12 @@ paths:
   interim_dir: ${paths.data_dir}/interim
   processed_dir: ${paths.data_dir}/processed
   artifacts_dir: artifacts
+  preprocess_dir: ${paths.artifacts_dir}/preprocess
+
+# build_features input: the canonical raw table (default = the synthetic generator's output).
+# Swap this for a real file (plus data/load.py) to flip decision D2 (DATA_SPEC.md §7).
+build:
+  raw_path: ${data.output.path}
 
 hydra:
   job:
