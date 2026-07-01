@@ -9,10 +9,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from hydra import compose, initialize_config_dir
 from omegaconf import DictConfig
 
+from polymer_pipeline.data.generate import generate_dataset
 from polymer_pipeline.utils.io import project_root
 
 
@@ -36,6 +38,29 @@ def fast_cfg(base_cfg: DictConfig) -> DictConfig:
     cfg.data.n_formulations = 40
     cfg.data.replicates_per_formulation = 3
     return cfg
+
+
+@pytest.fixture()
+def clean_cfg(base_cfg: DictConfig) -> DictConfig:
+    """A small generator config with NO injected faults (clean data for strict-validation tests)."""
+    cfg = base_cfg.copy()
+    cfg.data.n_formulations = 40
+    cfg.data.replicates_per_formulation = 3
+    cfg.data.missing_fraction = 0.0
+    cfg.data.outlier_fraction = 0.0
+    return cfg
+
+
+@pytest.fixture()
+def sample_df(fast_cfg: DictConfig) -> pd.DataFrame:
+    """A small generated dataset (with injected missing/outliers) for pipeline tests."""
+    return generate_dataset(fast_cfg.data)
+
+
+@pytest.fixture()
+def clean_df(clean_cfg: DictConfig) -> pd.DataFrame:
+    """A small generated dataset with no injected faults."""
+    return generate_dataset(clean_cfg.data)
 
 
 @pytest.fixture()

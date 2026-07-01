@@ -40,20 +40,20 @@ compositional columns satisfy closure; pre-commit + pytest pass in CI.
 **Goal:** turn a raw table into leakage-safe, model-ready features with all preprocessing artifacts
 persisted.
 
-- [ ] Implement `data/validate.py` (schema, closure, physical bounds, categorical domains, target
+- [x] Implement `data/validate.py` (schema, closure, physical bounds, categorical domains, target
       sanity, missingness, duplicates) driven by `configs/data/schema.yaml`. Fail loudly.
-- [ ] Implement `data/splits.py`: grouped-by-`formulation_id`, stratified-by-binned-target, seeded,
+- [x] Implement `data/splits.py`: grouped-by-`formulation_id`, stratified-by-binned-target, seeded,
       persisted split indices; test indices isolated.
-- [ ] Implement `features/composition.py` (`none`/`drop_one`/`clr`/`ilr` with zero replacement).
-- [ ] Implement `features/pipeline.py` (sklearn `ColumnTransformer`: median impute, scale continuous,
+- [x] Implement `features/composition.py` (`none`/`drop_one`/`clr`/`ilr` with zero replacement).
+- [x] Implement `features/pipeline.py` (sklearn `ColumnTransformer`: median impute, scale continuous,
       composition transform, one-hot categoricals with `handle_unknown="ignore"`; optional target
       transform). **Fit on train only.**
-- [ ] Implement `features/manifest.py` (write/read `feature_manifest.json`: ordered columns, dtypes,
+- [x] Implement `features/manifest.py` (write/read `feature_manifest.json`: ordered columns, dtypes,
       transforms, composition basis/δ, target transform, config hash).
-- [ ] Implement `data/build_features.py` orchestrating validate→split→fit-transform→persist to
+- [x] Implement `data/build_features.py` orchestrating validate→split→fit-transform→persist to
       `artifacts/preprocess/<hash>/`.
-- [ ] Implement `data/load.py` stub mapping a real CSV/Parquet to the canonical schema (for D2 later).
-- [ ] Tests: validation accept/reject cases; grouped-split integrity + determinism; no-leakage
+- [x] Implement `data/load.py` stub mapping a real CSV/Parquet to the canonical schema (for D2 later).
+- [x] Tests: validation accept/reject cases; grouped-split integrity + determinism; no-leakage
       (scaler stats equal train stats); manifest round-trip; unknown-category → zeros.
 
 **Deliverables:** `python -m polymer_pipeline.data.build_features` produces split indices, a fitted
