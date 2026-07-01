@@ -1,0 +1,54 @@
+# Data & artifacts — never committed to git; versioned via DVC (ENGINEERING_STANDARDS.md §5, §9).
+# Keep the directory placeholders (.gitkeep) but ignore everything else inside.
+data/**
+!data/
+!data/**/
+!data/**/.gitkeep
+artifacts/**
+!artifacts/
+!artifacts/**/
+!artifacts/**/.gitkeep
+
+# Secrets / environment
+.env
+.env.*
+!.env.example
+
+# Hydra run outputs (resolved config / logs written per invocation)
+outputs/
+multirun/
+
+# DVC local cache (pointer files .dvc are committed; the bytes are not)
+/.dvc/cache
+/.dvc/tmp
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# W&B local logs (tracking is optional/offline; ENGINEERING_STANDARDS.md §8)
+wandb/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Claude Code / local agent harness state (not part of the project)
+.claude/

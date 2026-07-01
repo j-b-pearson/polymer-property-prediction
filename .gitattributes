@@ -1,0 +1,14 @@
+# Normalize line endings to LF for text files so the repo is byte-identical across
+# Windows/Linux and CI (Linux) sees the same content pre-commit formats locally.
+* text=auto eol=lf
+
+# Explicitly binary (never normalize / diff as text).
+*.parquet binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gz binary
+*.zip binary
+*.pt binary
+*.pkl binary
+*.joblib binary
