@@ -1,0 +1,36 @@
+# Top-level Hydra config. Composes the config groups below and sets the global seed.
+# Every entry point is a Hydra app; a run is fully described by its composed config
+# (ARCHITECTURE.md §4, ENGINEERING_STANDARDS.md §3).
+#
+# Phase 0 consumes only `data` (the synthetic generator) and `seed`. The other groups are
+# skeleton placeholders that later phases fill in — they compose cleanly now so the config
+# tree is stable.
+
+defaults:
+  - data: synthetic
+  - features: default
+  - model: mlp
+  - trainer: default
+  - eval: default
+  - _self_
+
+# Single global seed flowing to numpy / random / torch via seed_everything (Golden Rule 4).
+seed: 42
+
+# Project paths. Relative paths are anchored at the repository root by utils.io.resolve_path,
+# so outputs land deterministically regardless of Hydra's per-run working directory.
+paths:
+  data_dir: data
+  raw_dir: ${paths.data_dir}/raw
+  interim_dir: ${paths.data_dir}/interim
+  processed_dir: ${paths.data_dir}/processed
+  artifacts_dir: artifacts
+
+hydra:
+  job:
+    # Keep the process CWD stable; we resolve output paths ourselves from the repo root.
+    chdir: false
+  run:
+    dir: outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}

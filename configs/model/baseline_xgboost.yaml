@@ -1,0 +1,21 @@
+# XGBoost baseline configuration + small CV search grid (MODEL_SPEC.md §1, §6).
+# PLACEHOLDER for Phase 0 — not consumed until Phase 2. Gradient-boosted trees are the
+# primary bar the MLP must clear on held-out metrics.
+
+name: xgboost
+params:
+  n_estimators: 400
+  max_depth: 6
+  learning_rate: 0.05
+  subsample: 0.8
+  colsample_bytree: 0.8
+  reg_lambda: 1.0
+  reg_alpha: 0.0
+  objective: reg:squarederror
+  tree_method: hist
+# Small, documented grid searched via grouped/stratified CV on the TRAIN split only.
+search_grid:
+  max_depth: [4, 6, 8]
+  learning_rate: [0.03, 0.05, 0.1]
+  n_estimators: [300, 400, 600]
+  subsample: [0.7, 0.8, 1.0]

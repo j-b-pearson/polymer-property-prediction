@@ -1,0 +1,17 @@
+# Evaluation configuration (EVALUATION.md §2, §9).
+# PLACEHOLDER for Phase 0 — not consumed until Phase 4.
+
+# Metrics reported in original physical units (invert any target transform first).
+metrics: [rmse, mae, r2, medae, smape, max_error]
+primary_metric: rmse             # model selection is ranked by this, held fixed (EVALUATION.md §2)
+
+# Cross-validation for development-time model comparison (grouped + stratified).
+cv:
+  n_splits: 5
+  group_key: formulation_id
+  stratify_bins: 10
+
+# Performance targets (placeholder; ratified after Phase 1 baseline numbers — D5).
+targets:
+  r2_min: 0.85
+  mape_max: 0.10

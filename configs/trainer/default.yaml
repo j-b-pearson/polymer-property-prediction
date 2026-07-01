@@ -1,0 +1,19 @@
+# Trainer configuration (MODEL_SPEC.md §3, §6).
+# PLACEHOLDER for Phase 0 — not consumed until Phase 3.
+
+max_epochs: 100
+batch_size: 128
+accelerator: auto                # cpu | gpu | auto (Colab/Kaggle friendly)
+devices: auto
+deterministic: true              # Trainer(deterministic=True); see ENGINEERING_STANDARDS.md §4
+early_stopping:
+  monitor: val_loss
+  patience: 15
+  min_delta: 1.0e-4
+checkpoint:
+  monitor: val_loss
+  mode: min
+  save_top_k: 1
+logging:
+  wandb:
+    enabled: false               # tracking is optional; core runs with NO account (§8)

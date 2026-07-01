@@ -1,0 +1,54 @@
+# Canonical data contract: column bounds, categorical domains, and closure tolerance
+# (DATA_SPEC.md §1). This is the single source of truth for physical ranges, shared by the
+# synthetic generator (Phase 0) and — in Phase 1 — by data/validate.py.
+#
+# Bounds are [min, max] in the units documented in DATA_SPEC.md §1.1–§1.2.
+
+# Grouping/metadata keys (not model features).
+keys:
+  sample_id: sample_id
+  formulation_id: formulation_id
+  data_source: data_source
+
+# Group A — formulation, compositional (a group summing to 1.0).
+composition:
+  columns: [monomer_a_frac, monomer_b_frac, crosslinker_frac, plasticizer_frac, filler_frac]
+  # Per-component caps; monomers take the remainder so their effective range is wide.
+  bounds:
+    monomer_a_frac: [0.0, 1.0]
+    monomer_b_frac: [0.0, 1.0]
+    crosslinker_frac: [0.0, 0.15]
+    plasticizer_frac: [0.0, 0.30]
+    filler_frac: [0.0, 0.40]
+  closure_total: 1.0
+  closure_tol: 1.0e-6
+
+# Group B — formulation, non-compositional numeric.
+formulation_numeric:
+  bounds:
+    molecular_weight_kda: [10.0, 500.0]
+    additive_ppm: [0.0, 5000.0]
+
+# Group C — process parameters, continuous.
+process:
+  bounds:
+    reaction_temp_c: [60.0, 300.0]
+    reaction_time_min: [5.0, 600.0]
+    pressure_bar: [1.0, 50.0]
+    mixing_rpm: [50.0, 2000.0]
+    cooling_rate_c_min: [1.0, 100.0]
+
+# Group D — categorical domains (the allowed sets).
+categorical:
+  catalyst_type: [ziegler_natta, metallocene, peroxide, radical, none]
+  reactor_type: [batch, cstr, tubular, extruder]
+  polymer_class: [thermoplastic, thermoset, elastomer, thermoplastic_elastomer]
+
+# Targets — continuous properties, with physical bounds (DATA_SPEC.md §1.2).
+targets:
+  bounds:
+    glass_transition_c: [-50.0, 250.0]
+    tensile_strength_mpa: [5.0, 120.0]
+    melt_flow_index: [0.1, 60.0]
+    elongation_break_pct: [2.0, 800.0]
+  primary: glass_transition_c

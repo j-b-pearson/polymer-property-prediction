@@ -1,0 +1,77 @@
+# Synthetic data generator configuration (DATA_SPEC.md §6).
+#
+# Output is ALWAYS tagged data_source="synthetic" and must never be presented as real
+# measurements (Golden Rule 5). The same seed + this config reproduces the dataset exactly.
+#
+# The structure-property coefficients below are the generator's "ground truth". They are kept
+# in config (transparent, not magic numbers in source — Golden Rule 6) and are HIDDEN from the
+# model: the model only ever sees inputs + noisy targets plus the metadata keys.
+
+name: synthetic
+
+# --- Core knobs (DATA_SPEC.md §6 minimum set) ---
+n_formulations: 300              # distinct recipes
+replicates_per_formulation: 3    # rows per recipe (independent noise draws) -> tests grouped splits
+noise_snr: 10.0                  # signal-to-noise ratio; higher => less noise (heteroscedastic)
+missing_fraction: 0.02           # fraction of non-compositional numeric cells set to NaN
+outlier_fraction: 0.01           # fraction of non-compositional numeric cells pushed out of range
+seed: ${seed}                    # inherits the global seed by default
+
+# Which targets to emit. The primary target (schema.targets.primary) is glass_transition_c.
+targets: [glass_transition_c, tensile_strength_mpa, melt_flow_index, elongation_break_pct]
+
+# Output location (anchored at repo root by utils.io). Parquet is canonical; a CSV sibling is
+# written alongside for easy eyeballing. Filename carries "synthetic" for provenance.
+output:
+  path: ${paths.raw_dir}/synthetic_polymers.parquet
+  write_csv_sibling: true
+
+# Categorical domains to sample from. Kept in sync with configs/data/schema.yaml §categorical.
+categories:
+  catalyst_type: [ziegler_natta, metallocene, peroxide, radical, none]
+  reactor_type: [batch, cstr, tubular, extruder]
+  polymer_class: [thermoplastic, thermoset, elastomer, thermoplastic_elastomer]
+
+# --- Ground-truth structure-property coefficients (see generate.py docstring for the forms) ---
+# glass_transition_c (default primary):
+#   base + k_crosslinker*crosslinker_frac + k_logmw*ln(MW) - k_plasticizer*plasticizer_frac
+#        + class_offset[polymer_class] + k_interaction*crosslinker_frac*(reaction_temp_c - temp_ref)
+coeffs:
+  glass_transition_c:
+    base: 40.0
+    k_crosslinker: 320.0         # ↑ crosslinker => ↑ Tg
+    k_logmw: 12.0                # ↑ MW => ↑ Tg (nonlinear via ln)
+    k_plasticizer: 180.0         # ↑ plasticizer => ↓ Tg
+    k_interaction: 1.1           # crosslinker × temperature interaction (INTERACTION requirement)
+    temp_ref: 180.0              # centering temperature for the interaction term (°C)
+    class_offset:
+      thermoplastic: 0.0
+      thermoset: 35.0
+      elastomer: -40.0
+      thermoplastic_elastomer: -10.0
+
+  # tensile_strength_mpa: non-monotone in filler (optimum then decline) + temp + MW terms.
+  #   base + k_filler*filler_frac - k_filler_sq*filler_frac^2 + k_temp*(reaction_temp_c-temp_ref)
+  #        + k_logmw*ln(MW)
+  tensile_strength_mpa:
+    base: 30.0
+    k_filler: 220.0              # strength rises with filler...
+    k_filler_sq: 320.0          # ...then falls (quadratic optimum => nonlinearity)
+    k_temp: 0.05
+    temp_ref: 180.0
+    k_logmw: 6.0
+
+  # melt_flow_index: decreases with MW (inverse/log), increases with temperature; strictly positive.
+  #   exp( c0 - a_logmw*ln(MW) + a_temp*(reaction_temp_c-temp_ref)/100 )
+  melt_flow_index:
+    c0: 3.4
+    a_logmw: 0.55
+    a_temp: 0.45
+    temp_ref: 180.0
+
+  # elongation_break_pct: ↑ plasticizer, ↓ crosslinker; strictly positive.
+  #   base + k_plasticizer*plasticizer_frac - k_crosslinker*crosslinker_frac
+  elongation_break_pct:
+    base: 120.0
+    k_plasticizer: 900.0
+    k_crosslinker: 700.0

@@ -1,0 +1,22 @@
+# Feature-engineering configuration (DATA_SPEC.md §3, §4).
+# PLACEHOLDER for Phase 0 — not consumed until Phase 1 (data/build_features.py). Values here
+# document the intended defaults; the actual pipeline is implemented in a later phase.
+
+# Compositional transform for group-A fractions: none | drop_one | clr | ilr (DATA_SPEC.md §3).
+# clr is the default for linear/MLP paths; `none` is acceptable for tree baselines.
+composition_transform: clr
+zero_replacement: 1.0e-6         # multiplicative replacement of zeros before log-ratio transforms
+
+# Continuous scaling for groups B, C: standard | minmax (DATA_SPEC.md §4.2).
+scaler: standard
+
+# Missing-value imputation (DATA_SPEC.md §4.1).
+imputation:
+  numeric: median                # median | mean | knn
+  categorical: missing           # dedicated "missing" category
+
+# Categorical encoding (DATA_SPEC.md §4.4).
+categorical_encoding: onehot     # onehot (handle_unknown="ignore") | embeddings (MLP only)
+
+# Optional target transform (DATA_SPEC.md §4.5): none | log1p | standardize.
+target_transform: none

@@ -1,0 +1,21 @@
+# PyTorch MLP configuration (MODEL_SPEC.md §2, §6).
+# PLACEHOLDER for Phase 0 — not consumed until Phase 3. Values are illustrative and are tuned
+# against validation loss in a later phase, never maximized blindly.
+
+name: mlp
+input_dim: null                  # filled from feature_manifest at load; asserted to match
+hidden_dims: [256, 128, 64]
+activation: gelu                 # relu | gelu
+norm: batchnorm                  # batchnorm | layernorm | none
+dropout: 0.2
+n_targets: 1                     # set from the active target list
+loss: huber                      # huber | mse | mae
+optimizer:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+scheduler:
+  name: cosine
+  warmup_epochs: 5
+  min_lr: 1.0e-5
+grad_clip_norm: 1.0
