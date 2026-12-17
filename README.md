@@ -1,118 +1,95 @@
 # Polymer Property-Prediction Pipeline
 
-A reproducible regression pipeline that predicts polymer material properties (e.g.
-glass-transition temperature, tensile strength, melt-flow index) from **formulation**
-and **process** parameters. The project spans the full applied-ML lifecycle: data
-ingestion and validation → feature engineering → baseline modeling → a PyTorch neural
-network → rigorous **held-out** evaluation, with optional serving and UI layers.
+Status: Work in progress
 
-Built to run entirely on free-tier / local infrastructure, and structured so that
-autonomous coding agents can build it phase by phase from the specs in `docs/`.
+A regression pipeline that predicts polymer properties (glass transition temperature, tensile strength, melt flow index, elongation at break) from formulation and process settings. It currently runs on a synthetic data generator, not on real measurements.
 
----
+## Why it matters for chemistry
 
-## Core goal
+In formulation work, each new recipe means a batch, a cure and a round of testing. A model that ranks candidate recipes before anyone mixes them can cut the number of lab runs. Formulation data also has quirks that generic ML pipelines get wrong:
 
-> Predict continuous polymer properties from tabular formulation + process inputs,
-> from feature engineering through held-out evaluation, in Python + PyTorch — with
-> a strong classical-ML baseline the neural network must beat or match to justify its
-> complexity.
+- Composition fractions sum to 1, so they are not independent features.
+- Replicate batches of the same recipe are near-duplicates. A random row split leaks them between train and test and makes the model look better than it is.
 
-Everything from data ingestion to the final held-out test report is **in scope**.
-Serving (FastAPI), a Streamlit UI, containerization, and molecular-structure
-(SMILES) features are documented as **stretch phases** beyond the core deliverable.
+This project handles both explicitly.
+
+## How to run
+
+Python 3.11.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"            # or: pip install -r requirements.txt && pip install -e .
+
+python -m polymer_pipeline.data.generate          # synthetic dataset -> data/raw/
+python -m polymer_pipeline.data.build_features    # validation, splits, fitted preprocessing
+python -m polymer_pipeline.models.baselines       # grouped CV -> reports/baselines_cv.md
+pytest -q
+```
+
+All settings come from Hydra configs in `configs/`. The global seed is 42.
+
+## Method choices
+
+- **Synthetic data with a known answer.** The generator (`configs/data/synthetic.yaml`) builds 300 formulations with 3 replicates each (900 rows). Targets come from written-down structure-property rules (for example, more crosslinker raises Tg, more plasticizer lowers it, tensile strength peaks at a middle filler level) plus noise, missing cells and outliers. Every row is tagged `data_source="synthetic"`.
+- **Log-ratio transform for composition.** The five composition fractions are closed (they sum to 1). They go through a centered log-ratio (CLR) transform after zero replacement, so linear models do not see a singular, constrained feature set. ILR and drop-one are also implemented.
+- **Formulation-grouped splits.** All replicates of a recipe stay in the same split. Train/val/test is 70/15/15 by formulation, stratified on binned Tg. Cross-validation uses `StratifiedGroupKFold` on the same `formulation_id` groups, and each fold checks that no group appears on both sides.
+- **Preprocessing fit on train only.** Scaling, imputation and one-hot encoding are fit inside each training fold and saved for reuse at inference.
+- **Classical baselines first.** Mean predictor, linear, ridge, lasso, random forest and XGBoost, all with untuned defaults. A neural network is only worth adding if it beats these.
+- **Test set untouched.** The held-out test split has not been scored. It is reserved for one final evaluation.
+
+## Results
+
+From a run in this repo on synthetic data only. Grouped 5-fold CV on the training split (630 rows, 210 formulations), seed 42. Mean (std) over folds, in physical units. Full tables: [reports/baselines_cv.md](reports/baselines_cv.md).
+
+Glass transition temperature (°C), the primary target:
+
+| Model | RMSE | MAE | R2 |
+|---|---|---|---|
+| Mean predictor | 35.5 (1.1) | 28.4 (0.5) | 0.00 |
+| Linear | 16.0 (2.4) | 12.4 (1.6) | 0.79 (0.06) |
+| Ridge | 16.0 (2.4) | 12.4 (1.6) | 0.79 (0.06) |
+| Lasso | 16.0 (2.4) | 12.4 (1.6) | 0.79 (0.06) |
+| Random forest | 19.5 (2.2) | 15.6 (2.0) | 0.70 (0.07) |
+| XGBoost | 17.5 (1.4) | 13.9 (1.4) | 0.76 (0.04) |
+
+Best model on the other targets:
+
+| Target | Best model | RMSE | R2 |
+|---|---|---|---|
+| Tensile strength (MPa) | Lasso | 10.8 (0.4) | 0.46 (0.07) |
+| Melt flow index | XGBoost | 1.14 (0.30) | 0.56 (0.18) |
+| Elongation at break (%) | XGBoost | 30.7 (3.9) | 0.85 (0.02) |
+
+What this shows and does not show:
+
+- Linear models win on Tg because the generator's Tg rule is mostly linear in the inputs. That is a property of the synthetic data, not a finding about real polymers.
+- Trees win on elongation, where the generator has stronger nonlinear terms.
+- No model reaches the brief's placeholder target of R2 0.85 on Tg yet. Models are untuned.
+- These are CV numbers on the training split. There are no held-out test numbers yet.
 
 ## Status
 
-Greenfield. This repository currently contains **specifications only**. No source
-code has been written yet. Build order is defined in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+Done:
 
-## Tech stack (summary)
+- Synthetic generator, schema validation, grouped and stratified splits.
+- Composition transforms (CLR, ILR, drop-one) and a train-only preprocessing pipeline with saved artifacts.
+- Classical baselines with grouped cross-validation.
+- 74 unit tests.
 
-| Concern | Choice | Notes |
-|---|---|---|
-| Language | Python 3.11 | Type-hinted throughout |
-| DL framework | PyTorch + PyTorch Lightning | Lightning removes training-loop boilerplate |
-| Classical baselines | scikit-learn, XGBoost / LightGBM | Trees are the benchmark to beat on tabular data |
-| Config | Hydra + OmegaConf (YAML) | All runs are config-driven and reproducible |
-| Experiment tracking | Weights & Biases (optional, offline fallback) | Never a hard dependency for the core pipeline |
-| Data/model versioning | DVC + Google Drive remote (optional) | Keeps large artifacts out of git |
-| Testing / quality | pytest, ruff, black, isort, pre-commit | Enforced in CI |
-| CI | GitHub Actions | Lint + test on every push |
-| Serving (stretch) | FastAPI on Render free tier | `/predict` endpoint |
-| UI (stretch) | Streamlit Community Cloud | Interactive parameter sliders |
+Not done:
 
-Full rationale and free-tier notes: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- Hyperparameter search for the baselines.
+- PyTorch MLP (Lightning), training entry point and held-out evaluation.
+- Parity plots, residuals and feature importance.
+- Any run on real data.
 
-## Repository layout
+## Next steps
 
-```
-polymer-prediction-pipeline/
-├── README.md                 # You are here
-├── CLAUDE.md                 # Operating manual for coding agents (read first)
-├── docs/
-│   ├── PROJECT_BRIEF.md      # Problem, objectives, scope, success criteria, open decisions
-│   ├── ARCHITECTURE.md       # System design, pipeline phases, data flow, stack rationale
-│   ├── DATA_SPEC.md          # Schema, feature engineering, preprocessing, synthetic generator
-│   ├── MODEL_SPEC.md         # Baselines + PyTorch model, loss, optimizer, training procedure
-│   ├── EVALUATION.md         # Metrics, held-out protocol, diagnostics, interpretability, model card
-│   ├── ENGINEERING_STANDARDS.md  # Repo conventions, tooling, testing, reproducibility, CI
-│   ├── ROADMAP.md            # Phased build plan with checklists and acceptance criteria
-│   └── DEPLOYMENT.md         # (Stretch) FastAPI + Docker + Streamlit serving
-│
-│   # --- Created during the build (see ROADMAP Phase 0) ---
-├── configs/                  # Hydra config groups (data, model, train, eval)
-├── data/                     # Git-ignored; DVC-tracked (raw/, interim/, processed/)
-├── artifacts/                # Git-ignored; scalers, encoders, checkpoints, reports
-├── notebooks/                # EDA only — never a source of truth for the pipeline
-├── src/polymer_pipeline/     # Installable package (data, features, models, train, evaluate)
-├── tests/                    # pytest suite
-├── app/                      # (Stretch) FastAPI + Streamlit + Dockerfile
-├── .github/workflows/        # CI pipelines
-├── pyproject.toml
-├── dvc.yaml
-└── .pre-commit-config.yaml
-```
+1. Tune the tree and linear baselines inside the grouped CV.
+2. Build the MLP and compare it with the best baseline on the same folds.
+3. Score the held-out test split once, with diagnostics.
+4. Swap in a real public polymer dataset through the existing loader stub.
 
-## Quickstart (target developer experience)
-
-The commands below describe the intended UX **after Phase 0–4 are built**. They are
-the acceptance target for the CLI, not yet runnable.
-
-```bash
-# 1. Install (editable, with dev extras)
-pip install -e ".[dev]"
-pre-commit install
-
-# 2. Generate a synthetic dataset so the whole pipeline runs with zero external data
-python -m polymer_pipeline.data.generate --config-name synthetic n_samples=5000
-
-# 3. Build features + splits + persist preprocessing artifacts
-python -m polymer_pipeline.data.build_features
-
-# 4. Fit the classical baselines (the benchmark to beat)
-python -m polymer_pipeline.train baseline=xgboost
-
-# 5. Train the PyTorch MLP
-python -m polymer_pipeline.train model=mlp trainer.max_epochs=100
-
-# 6. Evaluate the chosen model ONCE on the held-out test set → writes a report
-python -m polymer_pipeline.evaluate run_id=<run_id>
-```
-
-## Where to start
-
-1. Read [`CLAUDE.md`](CLAUDE.md) — how work is done in this repo and the guardrails.
-2. Read [`docs/PROJECT_BRIEF.md`](docs/PROJECT_BRIEF.md) — what we're building and why, plus **open decisions** to confirm.
-3. Read [`docs/ROADMAP.md`](docs/ROADMAP.md) — pick the next unchecked task and build it against its spec.
-
-## Open decisions (confirm before/early in the build)
-
-These are flagged throughout the specs. Sensible defaults are chosen so work can start
-immediately, but the project owner should confirm:
-
-- **Inputs:** tabular-only (default) vs. also ingesting chemical structure via SMILES. Core path is tabular; SMILES is a documented extension.
-- **Data source:** synthetic generator (default, unblocks everything) vs. a specific real dataset to swap in.
-- **Targets:** single-property vs. multi-target regression. Pipeline supports both; default config targets one property with a clear path to multi-task.
-
-See [`docs/PROJECT_BRIEF.md`](docs/PROJECT_BRIEF.md#open-decisions) for details.
+Specs for each phase are in [docs/](docs/). [CLAUDE.md](CLAUDE.md) holds the rules the coding agents follow in this repo.
