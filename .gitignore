@@ -52,3 +52,11 @@ Thumbs.db
 
 # Claude Code / local agent harness state (not part of the project)
 .claude/
+
+# Model checkpoints and pickled objects
+*.pt
+*.ckpt
+*.joblib
+*.pkl
+# Notebooks are committed with outputs cleared; checkpoints never
+.ipynb_checkpoints/

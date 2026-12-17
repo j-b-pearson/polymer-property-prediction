@@ -65,14 +65,15 @@ reload and reproduce identical transforms.
 
 **Goal:** establish the benchmark the neural network must beat, with proper cross-validation.
 
-- [ ] Implement `models/baselines.py`: dummy (mean/median), linear + ridge + lasso, random forest,
+- [x] Implement `models/baselines.py`: dummy (mean/median), linear + ridge + lasso, random forest,
       XGBoost and/or LightGBM — common `fit/predict` interface.
-- [ ] Implement grouped/stratified CV on the **train** split; log per-model CV metrics (mean ± std)
+- [x] Implement grouped/stratified CV on the **train** split; log per-model CV metrics (mean ± std)
+      (done in `models/baselines.py`; results in `reports/baselines_cv.md`; no `evaluation/metrics.py` yet)
       via `evaluation/metrics.py`.
 - [ ] Add a small documented hyperparameter search for the tree ensembles.
 - [ ] Wire baseline runs through `train.py` (e.g. `baseline=xgboost`); persist fitted baselines to
       `artifacts/models/baselines/`.
-- [ ] Tests: baselines fit/predict on a tiny fixture; CV respects grouping; metrics computed in original
+- [x] Tests: baselines fit/predict on a tiny fixture; CV respects grouping; metrics computed in original
       units.
 
 **Deliverables:** reproducible baseline CV results table.

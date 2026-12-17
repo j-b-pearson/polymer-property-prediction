@@ -37,7 +37,7 @@ dev = [
 ]
 
 [project.urls]
-Documentation = "https://github.com/"  # placeholder; repo has no remote yet
+Repository = "https://github.com/j-b-pearson/polymer-property-prediction"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
